@@ -1,9 +1,10 @@
+// dbconnection/db,js
 import mongoose from "mongoose";
 import dotenv from "dotenv";
 
 dotenv.config();
 
-mongoose.set("bufferCommands", false); // 🔥 IMPORTANT
+mongoose.set("bufferCommands", false);
 
 export const connectDB = async () => {
   try {

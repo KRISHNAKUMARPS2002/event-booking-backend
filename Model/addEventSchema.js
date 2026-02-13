@@ -1,3 +1,4 @@
+// Model/addEventSchema.js
 import mongoose from "mongoose";
 
 /* ===============================
@@ -6,24 +7,24 @@ import mongoose from "mongoose";
 const seatingCategorySchema = new mongoose.Schema({
   name: {
     type: String,
-    required: true // VVIP, VIP, Gold, etc.
+    required: true,
   },
   price: {
     type: Number,
-    required: true
+    required: true,
   },
   purchasePrice: {
-    type: Number, // optional
-    default: 0
+    type: Number,
+    default: 0,
   },
   ticketsAvailable: {
     type: Number,
-    required: true
+    required: true,
   },
   ticketPdfPath: {
-    type: String, // Cloudinary PDF URL (per category if needed)
-    default: null
-  }
+    type: String,
+    default: null,
+  },
 });
 
 /* ===============================
@@ -33,66 +34,72 @@ const eventSchema = new mongoose.Schema(
   {
     eventName: {
       type: String,
-      required: true
+      required: true,
     },
 
     location: {
       type: String,
-      required: true
+      required: true,
     },
 
     date: {
       type: String,
-      required: true
+      required: true,
     },
 
     time: {
       type: String,
-      required: true
+      required: true,
     },
 
     eventCategory: {
       type: String,
-      enum: [
-        "Music",
-        "Dance Show",
-        "Stage Show",
-        "Comedy Show",
-        "DJ Night",
-        "Theatre"
-      ],
-      required: true
+      enum: ["Music", "Festivals", "Sports", "Art"],
+      required: true,
     },
+
+    // --- ADD THIS FIELD ---
+    description: {
+      type: String,
+      required: false,
+      default: "",
+    },
+    // ----------------------
 
     isPopular: {
       type: Boolean,
-      default: false
+      default: false,
     },
 
     ticketType: {
       type: String,
       enum: ["online", "pdf"],
-      required: true
+      required: true,
     },
 
-    // Event-level PDF (used when ticketType = pdf)
     ticketPdf: {
       type: String,
-      default: null
+      default: null,
     },
 
     seatingCategories: {
       type: [seatingCategorySchema],
-      required: true
+      required: true,
+      validate: {
+        validator: function (arr) {
+          return arr.length > 0;
+        },
+        message: "At least one seating category is required",
+      },
     },
 
     mediaFiles: [
       {
-        type: String // Cloudinary image URLs
-      }
-    ]
+        type: String,
+      },
+    ],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Event", eventSchema);
