@@ -1,24 +1,39 @@
+// Model/loginSchema.js
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
   {
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
     email: {
       type: String,
+      required: true,
       unique: true,
-      sparse: true, // ✅ allows null
+      trim: true,
+      lowercase: true,
     },
-
-    phone: {
+    password: {
+      type: String,
+      required: false,
+    },
+    profilePicture: {
+      type: String,
+      default: "",
+    },
+    googleId: {
       type: String,
       unique: true,
-      sparse: true, // ✅ allows null
+      sparse: true,
     },
-
-    emailOtp: String,
-    phoneOtp: String,
-    otpExpiry: Date,
+    phone: {
+      type: String,
+      sparse: true,
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model("Login", userSchema);
+export default mongoose.model("User", userSchema);

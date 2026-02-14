@@ -1,20 +1,50 @@
+// Model/hotelSchema.js
 import mongoose from "mongoose";
 
 const roomCategorySchema = new mongoose.Schema({
-  name: { type: String, required: true },      // Deluxe, Standard, Suite
-  price: { type: Number, required: true },
-  roomsAvailable: { type: Number, required: true }
+  name: {
+    type: String,
+    required: true,
+  },
+  price: {
+    type: Number,
+    required: true,
+  },
+  roomsAvailable: {
+    type: Number,
+    required: true,
+  },
 });
 
 const hotelSchema = new mongoose.Schema(
   {
-    hotelName: { type: String, required: true },
-    location: { type: String, required: true },
-    description: { type: String },
+    hotelName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    location: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    description: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+    hotelCategory: {
+      type: String,
+      enum: ["3 Star", "4 Star", "5 Star", "Resort", "Villa"],
+      default: "",
+    },
     roomCategories: [roomCategorySchema],
-    mediaFiles: [String],   // Hotel images
+    mediaFiles: {
+      type: [String],
+      default: [],
+    },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Hotel", hotelSchema);

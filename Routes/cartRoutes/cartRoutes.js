@@ -1,9 +1,15 @@
 // routes/cartRoutes.js
 import express from "express";
-import { createCart } from "../../controller/cartController.js";
+import {
+  addToCart,
+  getUserCart,
+  removeFromCart,
+} from "../../controller/cartController.js";
 
 const router = express.Router();
 
-router.post("/create", createCart);
+router.post("/add", addToCart);
+router.get("/:email", getUserCart);
+router.delete("/remove", removeFromCart);
 
 export default router;

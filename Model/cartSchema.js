@@ -3,16 +3,37 @@ import mongoose from "mongoose";
 
 const cartSchema = new mongoose.Schema(
   {
-    userEmail: String,
-    ticket: Object,
-    hotels: Array,
-    totalAmount: Number,
-    paymentStatus: {
-      type: String,
-      default: "pending",
-    },
+    userEmail: { type: String, required: true, unique: true },
+    tickets: [
+      {
+        eventId: String,
+        eventName: String,
+        image: String,
+        date: String,
+        time: String,
+        location: String,
+        seatType: String,
+        adults: Number,
+        children: Number,
+        pricePerTicket: Number,
+        totalPrice: Number,
+      },
+    ],
+    hotels: [
+      {
+        hotelId: String,
+        name: String,
+        image: String,
+        location: String,
+        roomId: String,
+        roomName: String,
+        price: Number,
+        quantity: { type: Number, default: 1 },
+        checkInDate: String,
+      },
+    ],
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 export default mongoose.model("Cart", cartSchema);
