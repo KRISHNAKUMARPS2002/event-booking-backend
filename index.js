@@ -11,6 +11,7 @@ import hotelRoutes from "./Routes/hotelRoute/hotelRoute.js";
 import cartRoutes from "./Routes/cartRoutes/cartRoutes.js";
 import wishlistRoutes from "./Routes/wishlistRoute/wishlistRoutes.js";
 import loginRoutes from "./Routes/loginRoutes/loginRoutes.js";
+import paymentRoutes from "./Routes/paymentRoutes/paymentRoutes.js";
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.use("/api/cart", cartRoutes);
 app.use("/api/wishlist", wishlistRoutes);
 app.use("/api/login", loginRoutes);
 app.use("/api/auth", loginRoutes);
+app.use("/api/payment", paymentRoutes);
 
 const PORT = process.env.PORT || 5000;
 

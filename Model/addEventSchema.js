@@ -28,6 +28,24 @@ const seatingCategorySchema = new mongoose.Schema({
 });
 
 /* ===============================
+   PDF TICKET SCHEMA
+================================ */
+const pdfTicketSchema = new mongoose.Schema({
+  url: {
+    type: String,
+    required: true,
+  },
+  status: {
+    type: String,
+    enum: ["available", "sold"],
+    default: "available",
+  },
+  pageNumber: {
+    type: Number,
+  },
+});
+
+/* ===============================
    EVENT SCHEMA
 ================================ */
 const eventSchema = new mongoose.Schema(
@@ -58,13 +76,11 @@ const eventSchema = new mongoose.Schema(
       required: true,
     },
 
-    // --- ADD THIS FIELD ---
     description: {
       type: String,
       required: false,
       default: "",
     },
-    // ----------------------
 
     isPopular: {
       type: Boolean,
@@ -80,6 +96,21 @@ const eventSchema = new mongoose.Schema(
     ticketPdf: {
       type: String,
       default: null,
+    },
+
+    requiresHotel: {
+      type: Boolean,
+      default: false,
+    },
+
+    masterPdfUrl: {
+      type: String,
+      default: null,
+    },
+
+    pdfTickets: {
+      type: [pdfTicketSchema],
+      default: [],
     },
 
     seatingCategories: {

@@ -1,3 +1,4 @@
+// controller/ticketbookingController.js
 import Booking from "../Model/ticketbookingSchema.js";
 import Event from "../Model/addEventSchema.js";
 import transporter from "../config/mailConfig.js";
@@ -100,11 +101,7 @@ export const createBooking = async (req, res) => {
     if (event.ticketType === "pdf") {
       if (userEmail && event.ticketPdf) {
         try {
-          const pdfPath = path.join(
-            process.cwd(),
-            "uploads",
-            event.ticketPdf
-          );
+          const pdfPath = path.join(process.cwd(), "uploads", event.ticketPdf);
 
           await transporter.sendMail({
             to: userEmail,

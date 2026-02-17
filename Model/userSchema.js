@@ -1,3 +1,4 @@
+// Model/userSchema.js
 import mongoose from "mongoose";
 
 const userSchema = new mongoose.Schema(
@@ -8,8 +9,9 @@ const userSchema = new mongoose.Schema(
     googleId: { type: String },
     otp: { type: String },
     otpExpiry: { type: Date },
+    stripeCustomerId: { type: String, default: null },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
-export default mongoose.model("User", userSchema);
+export default mongoose.models.User || mongoose.model("User", userSchema);

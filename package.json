@@ -26,8 +26,10 @@
     "nodemailer": "^7.0.12",
     "nodemon": "^3.1.11",
     "path": "^0.12.7",
+    "pdf-lib": "^1.17.1",
     "razorpay": "^2.9.6",
     "streamifier": "^0.1.1",
+    "stripe": "^20.3.1",
     "twilio": "^5.11.2"
   },
   "description": ""

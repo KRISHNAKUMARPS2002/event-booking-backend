@@ -1,3 +1,4 @@
+// controller/hotelbookingController.js
 import HotelBooking from "../Model/hotelbookingSchema.js";
 
 // CREATE BOOKING
