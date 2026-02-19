@@ -9,6 +9,10 @@ const bookingSchema = new mongoose.Schema(
       required: true,
     },
 
+    eventName: {
+      type: String,
+    },
+
     seatType: {
       type: String,
       required: true,
@@ -37,6 +41,23 @@ const bookingSchema = new mongoose.Schema(
     userEmail: {
       type: String,
       required: true,
+    },
+
+    ticketType: {
+      type: String,
+      enum: ["online", "pdf"],
+      default: "online",
+    },
+
+    pdfUrls: [{ type: String }],
+
+    paymentStatus: {
+      type: String,
+      default: "Pending",
+    },
+
+    transactionId: {
+      type: String,
     },
   },
   { timestamps: true },

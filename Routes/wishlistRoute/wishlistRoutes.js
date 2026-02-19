@@ -1,3 +1,4 @@
+// Routes/wishlistRoute/wishlistRoutes.js
 import express from "express";
 import {
   toggleWishlist,

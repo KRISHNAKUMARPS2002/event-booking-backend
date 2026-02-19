@@ -20,13 +20,11 @@ const getOrCreateCustomer = async (userEmail) => {
     return user.stripeCustomerId;
   }
 
-  // Create new customer in Stripe
   const customer = await stripe.customers.create({
     email: userEmail,
     name: user.username || "User",
   });
 
-  // Save ID to DB
   user.stripeCustomerId = customer.id;
   await user.save();
   return customer.id;
@@ -85,7 +83,6 @@ export const createCheckoutSession = async (req, res) => {
       customer_email: userEmail,
     });
 
-    // Return both session ID and URL
     res.json({ success: true, id: session.id, url: session.url });
   } catch (error) {
     console.error("Stripe Error:", error);
@@ -93,7 +90,9 @@ export const createCheckoutSession = async (req, res) => {
   }
 };
 
-// --- 2. CONFIRM ORDER (Post-Payment Logic) ---
+/* ===============================
+   2. CONFIRM ORDER (Post-Payment)
+================================ */
 export const confirmOrder = async (req, res) => {
   try {
     const { userEmail, sessionId } = req.body;
@@ -109,6 +108,52 @@ export const confirmOrder = async (req, res) => {
 
     // --- A. PROCESS TICKETS ---
     for (const ticket of cart.tickets) {
+      // 1. Fetch fresh event data to get current inventory
+      const event = await Event.findById(ticket.eventId);
+      if (!event) continue;
+
+      // 2. Find the specific category
+      const category = event.seatingCategories.find(
+        (cat) => cat.name === ticket.seatType,
+      );
+      if (!category) continue;
+
+      const quantityNeeded = ticket.adults + ticket.children;
+      let assignedPdfUrls = [];
+
+      // 3. Handle PDF Specific Logic
+      if (event.ticketType === "pdf") {
+        // Filter available tickets for THIS category
+        const availableTickets = category.pdfTickets.filter(
+          (t) => t.status === "available",
+        );
+
+        if (availableTickets.length < quantityNeeded) {
+          throw new Error(
+            `Not enough PDF tickets available for ${ticket.seatType}`,
+          );
+        }
+
+        // Grab the first N available tickets
+        const ticketsToAssign = availableTickets.slice(0, quantityNeeded);
+
+        // Mark them as sold and collect URLs
+        ticketsToAssign.forEach((t) => {
+          t.status = "sold";
+          assignedPdfUrls.push(t.url);
+        });
+
+        // Update the numeric counter explicitly
+        category.ticketsAvailable -= quantityNeeded;
+      } else {
+        // Online ticket: Just decrement counter
+        category.ticketsAvailable -= quantityNeeded;
+      }
+
+      // 4. Save Event Changes
+      await event.save();
+
+      // 5. Create Booking Record
       const newBooking = new Booking({
         eventId: ticket.eventId,
         eventName: ticket.eventName,
@@ -119,26 +164,17 @@ export const confirmOrder = async (req, res) => {
         totalAmount: ticket.totalPrice,
         userEmail: userEmail,
         ticketType: ticket.ticketType,
+        pdfUrls: assignedPdfUrls,
         paymentStatus: "Paid",
         transactionId: sessionId,
       });
+
       await newBooking.save();
       ticketBookings.push(newBooking);
-
-      await Event.updateOne(
-        { _id: ticket.eventId, "seatingCategories.name": ticket.seatType },
-        {
-          $inc: {
-            "seatingCategories.$.ticketsAvailable":
-              -1 * (ticket.adults + ticket.children),
-          },
-        },
-      );
     }
 
     // --- B. PROCESS HOTELS ---
     for (const hotel of cart.hotels) {
-      // 1. Save Booking
       const newHotelBooking = new HotelBooking({
         userId: userEmail,
         hotelName: hotel.name,
@@ -153,16 +189,13 @@ export const confirmOrder = async (req, res) => {
       await newHotelBooking.save();
       hotelBookings.push(newHotelBooking);
 
-      // 2. Decrement Hotel Rooms
       await Hotel.updateOne(
         { _id: hotel.hotelId, "roomCategories._id": hotel.roomId },
-        {
-          $inc: { "roomCategories.$.roomsAvailable": -1 },
-        },
+        { $inc: { "roomCategories.$.roomsAvailable": -1 } },
       );
     }
 
-    // --- C. SEND CONFIRMATION EMAIL ---
+    // --- C. SEND EMAIL ---
     await sendConfirmationEmail(userEmail, ticketBookings, hotelBookings);
 
     // --- D. CLEAR CART ---
@@ -196,7 +229,7 @@ export const getSavedCards = async (req, res) => {
   }
 };
 
-// --- 4. CREATE SETUP INTENT (To Add New Card) ---
+// --- 4. CREATE SETUP INTENT ---
 export const createSetupIntent = async (req, res) => {
   try {
     const { userEmail } = req.body;
@@ -234,7 +267,9 @@ export const deleteCard = async (req, res) => {
   }
 };
 
-// --- HELPER: SEND CONFIRMATION EMAIL ---
+/* ===============================
+   HELPER: SEND EMAIL 
+================================ */
 const sendConfirmationEmail = async (email, tickets, hotels) => {
   let htmlContent = `
     <div style="font-family: Arial; color: #333;">
@@ -243,16 +278,32 @@ const sendConfirmationEmail = async (email, tickets, hotels) => {
       <hr />
   `;
 
+  const attachments = [];
+
   if (tickets.length > 0) {
     htmlContent += `<h3>🎟️ Event Tickets</h3>`;
-    tickets.forEach((t) => {
+    tickets.forEach((t, index) => {
       htmlContent += `
         <div style="background: #f9fafb; padding: 10px; margin-bottom: 10px; border-radius: 8px;">
           <strong>${t.eventName || "Event"}</strong><br/>
           Seat: ${t.seatType} | Guests: ${t.adults + t.children}<br/>
-          Amount: ₹${t.totalAmount}
+          Amount: ₹${t.totalAmount}<br/>
+          ${
+            t.ticketType === "pdf"
+              ? "<b>Status: PDF Tickets Attached</b>"
+              : "<b>Status: Use App for Entry</b>"
+          }
         </div>
       `;
+
+      if (t.ticketType === "pdf" && t.pdfUrls && t.pdfUrls.length > 0) {
+        t.pdfUrls.forEach((url, i) => {
+          attachments.push({
+            filename: `Ticket-${t.seatType}-${index + 1}-${i + 1}.pdf`,
+            path: url,
+          });
+        });
+      }
     });
   }
 
@@ -279,7 +330,8 @@ const sendConfirmationEmail = async (email, tickets, hotels) => {
   await transporter.sendMail({
     from: process.env.EMAIL_USER,
     to: email,
-    subject: "Booking Confirmation & Receipt",
+    subject: "Booking Confirmation & Tickets",
     html: htmlContent,
+    attachments: attachments,
   });
 };

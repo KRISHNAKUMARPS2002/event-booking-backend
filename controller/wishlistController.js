@@ -1,3 +1,4 @@
+// controller/wishlistController.js
 import Wishlist from "../Model/wishlistSchema.js";
 
 export const toggleWishlist = async (req, res) => {

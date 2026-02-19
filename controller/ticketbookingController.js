@@ -165,12 +165,15 @@ export const createBooking = async (req, res) => {
   }
 };
 
-// GET ALL BOOKINGS FOR A USER (UNCHANGED LOGIC, JUST FIXED FIELD)
+// GET ALL BOOKINGS FOR A USER
 export const getBookingsByUser = async (req, res) => {
   try {
     const bookings = await Booking.find({
-      userEmail: req.params.email,
-    });
+      userEmail: req.params.userId,
+    })
+      .populate("eventId")
+      .sort({ createdAt: -1 });
+
     res.json(bookings);
   } catch (error) {
     res.status(500).json({ error: error.message });

@@ -8,31 +8,24 @@ import {
   getPopularEvents,
   deleteEvent,
   updateEvent,
+  deleteSinglePdfTicket,
 } from "../../controller/addEventController.js";
 
 const router = express.Router();
 
-router.post(
-  "/add-event",
-  upload.fields([
-    { name: "mediaFiles", maxCount: 10 },
-    { name: "ticketPdf", maxCount: 1 },
-  ]),
-  createEvent,
-);
+router.post("/add-event", upload.any(), createEvent);
 
 // DELETE
 router.delete("/delete/:id", deleteEvent);
 
-// UPDATE (PUT)
-router.put(
-  "/update-event/:id",
-  upload.fields([
-    { name: "mediaFiles", maxCount: 10 },
-    { name: "ticketPdf", maxCount: 1 },
-  ]),
-  updateEvent,
+// Delete a specific PDF ticket page
+router.delete(
+  "/delete-ticket/:eventId/:categoryId/:ticketId",
+  deleteSinglePdfTicket,
 );
+
+// UPDATE
+router.put("/update-event/:id", upload.any(), updateEvent);
 
 router.get("/all-events", getAllEvents);
 router.get("/popular", getPopularEvents);
