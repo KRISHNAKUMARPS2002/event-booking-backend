@@ -15,7 +15,6 @@ export const createHotelBooking = async (req, res) => {
 // GET BOOKINGS OF A USER
 export const getHotelBookingsByUser = async (req, res) => {
   try {
-    // Assuming userId field in Schema stores the email
     const bookings = await HotelBooking.find({
       userId: req.params.userId,
     }).sort({ createdAt: -1 });
