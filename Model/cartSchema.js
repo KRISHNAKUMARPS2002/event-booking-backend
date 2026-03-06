@@ -17,6 +17,9 @@ const cartSchema = new mongoose.Schema(
         children: Number,
         pricePerTicket: Number,
         totalPrice: Number,
+        quantity: { type: Number, default: 1 },
+        ticketType: String,
+        requiresHotel: { type: Boolean, default: false },
       },
     ],
     hotels: [

@@ -6,6 +6,13 @@ export const addToCart = async (req, res) => {
   try {
     const { userEmail, type, itemData } = req.body;
 
+    if (!userEmail || !type || !itemData) {
+      return res.status(400).json({
+        success: false,
+        message: "userEmail, type and itemData are required",
+      });
+    }
+
     let cart = await Cart.findOne({ userEmail });
 
     if (!cart) {
@@ -13,7 +20,30 @@ export const addToCart = async (req, res) => {
     }
 
     if (type === "ticket") {
-      cart.tickets.push(itemData);
+      const existingTicketIndex = cart.tickets.findIndex(
+        (t) =>
+          t.eventId === itemData.eventId &&
+          t.seatType === itemData.seatType &&
+          t.ticketType === itemData.ticketType &&
+          t.adults === itemData.adults &&
+          t.children === itemData.children,
+      );
+
+      if (existingTicketIndex > -1) {
+        cart.tickets[existingTicketIndex].quantity =
+          (cart.tickets[existingTicketIndex].quantity || 1) + 1;
+
+        cart.tickets[existingTicketIndex].totalPrice =
+          cart.tickets[existingTicketIndex].pricePerTicket *
+          (cart.tickets[existingTicketIndex].adults +
+            cart.tickets[existingTicketIndex].children) *
+          cart.tickets[existingTicketIndex].quantity;
+      } else {
+        cart.tickets.push({
+          ...itemData,
+          quantity: 1,
+        });
+      }
     } else if (type === "hotel") {
       const existingHotelIndex = cart.hotels.findIndex(
         (h) => h.hotelId === itemData.hotelId && h.roomId === itemData.roomId,
@@ -24,12 +54,20 @@ export const addToCart = async (req, res) => {
       } else {
         cart.hotels.push(itemData);
       }
+    } else {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid cart item type",
+      });
     }
 
     await cart.save();
-    res
-      .status(200)
-      .json({ success: true, message: "Item added to cart", cart });
+
+    res.status(200).json({
+      success: true,
+      message: "Item added to cart",
+      cart,
+    });
   } catch (error) {
     console.error("Add to cart error:", error);
     res.status(500).json({ success: false, message: error.message });

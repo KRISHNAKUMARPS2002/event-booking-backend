@@ -393,7 +393,8 @@ export const getPopularEvents = async (req, res) => {
       filter.location = req.query.location.trim();
     }
 
-    const events = await Event.find(filter).limit(3);
+    const events = await Event.find(filter).sort({ createdAt: -1 });
+
     res.status(200).json({ success: true, data: events });
   } catch (error) {
     console.error("❌ getPopularEvents error:", error);
