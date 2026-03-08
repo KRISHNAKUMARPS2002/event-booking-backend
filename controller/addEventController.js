@@ -75,6 +75,7 @@ export const createEvent = async (req, res) => {
       time,
       eventCategory,
       description,
+      bookingNote,
       isPopular,
       ticketType,
       seatingCategories,
@@ -124,6 +125,7 @@ export const createEvent = async (req, res) => {
       // Build base category object
       const categoryData = {
         name: cat.name,
+        description: cat.description?.trim() || "",
         price: Number(cat.price),
         purchasePrice: Number(cat.purchasePrice) || 0,
         ticketsAvailable: Number(cat.tickets),
@@ -177,6 +179,7 @@ export const createEvent = async (req, res) => {
       time,
       eventCategory,
       description: description || "",
+      bookingNote: bookingNote || "",
       isPopular: isPopularBoolean,
       ticketType,
       requiresHotel: requiresHotelBoolean,

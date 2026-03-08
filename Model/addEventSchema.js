@@ -23,6 +23,11 @@ const seatingCategorySchema = new mongoose.Schema({
     type: String,
     required: true,
   },
+  description: {
+    type: String,
+    default: "",
+    trim: true,
+  },
   price: {
     type: Number,
     required: true,
@@ -73,6 +78,11 @@ const eventSchema = new mongoose.Schema(
     description: {
       type: String,
       default: "",
+    },
+    bookingNote: {
+      type: String,
+      default: "",
+      trim: true,
     },
     isPopular: {
       type: Boolean,
