@@ -129,6 +129,7 @@ export const createEvent = async (req, res) => {
         price: Number(cat.price),
         purchasePrice: Number(cat.purchasePrice) || 0,
         ticketsAvailable: Number(cat.tickets),
+        isF1Mode: cat.isF1Mode === true || cat.isF1Mode === "true",
         masterPdfUrl: null,
         pdfTickets: [],
       };
@@ -170,6 +171,24 @@ export const createEvent = async (req, res) => {
     }
 
     /* ===============================
+   HANDLE STADIUM MAP UPLOAD
+================================ */
+    let stadiumMapUrl = null;
+    const stadiumMapFile = req.files?.find((f) => f.fieldname === "stadiumMap");
+
+    if (stadiumMapFile) {
+      const mapResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_maps" },
+          (error, result) => (result ? resolve(result) : reject(error)),
+        );
+        streamifier.createReadStream(stadiumMapFile.buffer).pipe(stream);
+      });
+
+      stadiumMapUrl = mapResult.secure_url;
+    }
+
+    /* ===============================
        SAVE TO DB
     ================================ */
     const event = new Event({
@@ -185,6 +204,7 @@ export const createEvent = async (req, res) => {
       requiresHotel: requiresHotelBoolean,
       seatingCategories: processedCategories,
       mediaFiles,
+      stadiumMapUrl,
     });
 
     await event.save();
@@ -436,6 +456,10 @@ export const deleteEvent = async (req, res) => {
       }
     }
 
+    if (event.stadiumMapUrl) {
+      await deleteFileFromCloudinary(event.stadiumMapUrl, "image");
+    }
+
     await Event.findByIdAndDelete(id);
 
     res.status(200).json({
@@ -468,6 +492,12 @@ export const updateEvent = async (req, res) => {
       typeof updates.seatingCategories === "string"
     ) {
       updates.seatingCategories = JSON.parse(updates.seatingCategories);
+    }
+    if (updates.seatingCategories?.length > 0) {
+      updates.seatingCategories = updates.seatingCategories.map((cat) => ({
+        ...cat,
+        isF1Mode: cat.isF1Mode === true || cat.isF1Mode === "true",
+      }));
     }
     if (updates.isPopular !== undefined) {
       updates.isPopular =
@@ -562,6 +592,27 @@ export const updateEvent = async (req, res) => {
         newMediaFiles.push(result.secure_url);
       }
       updates.mediaFiles = newMediaFiles;
+    }
+
+    /* ===============================
+   HANDLE STADIUM MAP REPLACEMENT
+================================ */
+    const stadiumMapFile = req.files?.find((f) => f.fieldname === "stadiumMap");
+
+    if (stadiumMapFile) {
+      if (existingEvent.stadiumMapUrl) {
+        await deleteFileFromCloudinary(existingEvent.stadiumMapUrl, "image");
+      }
+
+      const mapResult = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_maps" },
+          (error, result) => (result ? resolve(result) : reject(error)),
+        );
+        streamifier.createReadStream(stadiumMapFile.buffer).pipe(stream);
+      });
+
+      updates.stadiumMapUrl = mapResult.secure_url;
     }
 
     const updatedEvent = await Event.findByIdAndUpdate(id, updates, {

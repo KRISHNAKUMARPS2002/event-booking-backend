@@ -49,6 +49,10 @@ const seatingCategorySchema = new mongoose.Schema({
     type: [pdfTicketSchema],
     default: [],
   },
+  isF1Mode: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 // EVENT SCHEMA
@@ -83,6 +87,10 @@ const eventSchema = new mongoose.Schema(
       type: String,
       default: "",
       trim: true,
+    },
+    stadiumMapUrl: {
+      type: String,
+      default: null,
     },
     isPopular: {
       type: Boolean,
